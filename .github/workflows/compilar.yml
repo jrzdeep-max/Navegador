@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26, macos-26-intel, macos-15-intel]
+        mac: [macos-15-intel]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     steps:
@@ -28,11 +28,11 @@ jobs:
           zip -qry ProxyNav.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: ProxyNav-ipa-${{ matrix.mac }}
+          name: ProxyNav-ipa
           path: ProxyNav.ipa
           if-no-files-found: error
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: registro-de-errores-${{ matrix.mac }}
+          name: registro-de-errores
           path: compilacion.log
