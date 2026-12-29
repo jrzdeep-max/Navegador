@@ -45,7 +45,7 @@ final class BrowserModel {
         do {
             let port = try await relay.start(preferredPort: relayPort)
             if port != relayPort {
-                dataStore.proxyConfigurations = [.localRelay(port: port)]
+                dataStore.useLocalRelay(port: port)
                 relayPort = port
             }
             relayReady = true

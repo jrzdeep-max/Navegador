@@ -16,7 +16,7 @@ final class Nav: NSObject, WKNavigationDelegate {
   }
   let relay = ProxyRelay(onError: { print("  aviso:", $0.localizedDescription) })
   let port = try! await relay.start()
-  let store = WKWebsiteDataStore.nonPersistent(); store.proxyConfigurations = [.localRelay(port: port)]
+  let store = WKWebsiteDataStore.nonPersistent(); store.useLocalRelay(port: port)
   let conf = WKWebViewConfiguration(); conf.websiteDataStore = store
   let web = WKWebView(frame: .init(x: 0, y: 0, width: 400, height: 700), configuration: conf); let nav = Nav(); web.navigationDelegate = nav
   func load(_ u: String) async -> String { await withCheckedContinuation { c in nav.c = c; web.load(URLRequest(url: URL(string: u)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 25)) } }

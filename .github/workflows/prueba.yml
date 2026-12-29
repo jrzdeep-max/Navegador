@@ -3,7 +3,7 @@ on: push
 permissions: {contents: read}
 jobs:
   t:
-    strategy: {fail-fast: false, matrix: {mac: [macos-15-intel]}}
+    strategy: {fail-fast: false, matrix: {mac: [macos-15-intel, macos-26-intel]}}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
@@ -21,19 +21,20 @@ jobs:
           set +e; mkdir shots
           sed -i '' 's|^        newTab()$|        newTab(ProcessInfo.processInfo.environment["U"].flatMap(URL.init(string:)))|' ProxyNav/Navegador/BrowserModel.swift
           xcodebuild -project ProxyNav.xcodeproj -target ProxyNav -configuration Release -sdk iphonesimulator SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"
-          D=$(xcrun simctl list devices available | grep -E 'iPhone 1[6-9]' | head -1 | grep -oE '[0-9A-F-]{36}'); xcrun simctl boot $D; xcrun simctl bootstatus $D | tail -1
-          xcrun simctl install $D build/Release-iphonesimulator/ProxyNav.app
-          ID=11111111-2222-3333-4444-555555555555
+          xcrun simctl list runtimes | grep iOS
+          ID=11111111-2222-3333-4444-555555555555; B=com.ejemplo.proxynav
           HEX=$(printf '[{"id":"%s","name":"Mi proxy","kind":"socks5","host":"127.0.0.1","port":7003,"username":""}]' $ID | xxd -p | tr -d '\n')
-          B=com.ejemplo.proxynav
-          go() { n=$1; shift; xcrun simctl terminate $D $B 2>/dev/null; "$@"; sleep 40; xcrun simctl io $D screenshot shots/$n.png; xcrun simctl listapps $D >/dev/null; xcrun simctl spawn $D launchctl list | grep proxynav || echo "$n: NO SIGUE VIVA"; }
-          go inicio xcrun simctl launch $D $B
-          : > px.log
-          SIMCTL_CHILD_U=https://example.com go proxy xcrun simctl launch $D $B -proxies "<$HEX>" -activeProxy $ID
-          SIMCTL_CHILD_U=https://es.wikipedia.org go wiki xcrun simctl launch $D $B -proxies "<$HEX>" -activeProxy $ID
-          echo "== registro proxy (simulador)"; cat px.log
           BAD=$(echo $HEX | sed 's/37303033/37393939/')
-          SIMCTL_CHILD_U=https://example.com go caido xcrun simctl launch $D $B -proxies "<$BAD>" -activeProxy $ID
+          TYPE=$(xcrun simctl list devicetypes | grep -oE 'com.apple.*iPhone-16$' | head -1)
+          for RT in $(xcrun simctl list runtimes | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+' | sort -u); do
+            V=${RT##*iOS-}; D=$(xcrun simctl create t$V $TYPE $RT) || continue
+            xcrun simctl boot $D; xcrun simctl bootstatus $D | tail -1; xcrun simctl install $D build/Release-iphonesimulator/ProxyNav.app
+            go() { n=$1-$V; shift; : > px.log; xcrun simctl terminate $D $B 2>/dev/null; "$@"; sleep 30; xcrun simctl io $D screenshot shots/$n.png 2>/dev/null; xcrun simctl spawn $D launchctl list | grep -q proxynav && echo "RES $n VIVA" || echo "RES $n CERRADA"; sed "s/^/RES $n proxy: /" px.log | head -5; }
+            go inicio xcrun simctl launch $D $B
+            SIMCTL_CHILD_U=https://es.wikipedia.org go wiki xcrun simctl launch $D $B -proxies "<$HEX>" -activeProxy $ID
+            SIMCTL_CHILD_U=https://example.com go caido xcrun simctl launch $D $B -proxies "<$BAD>" -activeProxy $ID
+            xcrun simctl shutdown $D
+          done
           sleep 5
           for f in $(ls ~/Library/Logs/DiagnosticReports/ProxyNav*.ips | head -2); do python3 prueba/ips.py $f; done
           for f in shots/*.png; do sips -Z 700 -s format jpeg -s formatOptions 45 $f --out x.jpg >/dev/null; echo "IMG $(basename $f .png) $(base64 -i x.jpg | tr -d '\n')"; done

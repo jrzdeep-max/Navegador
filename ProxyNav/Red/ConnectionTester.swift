@@ -26,7 +26,9 @@ enum ConnectionTester {
 
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 25
-        configuration.proxyConfigurations = [.localRelay(port: port)]
+        var proxy = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!))
+        proxy.allowFailover = false
+        configuration.proxyConfigurations = [proxy]
         let session = URLSession(configuration: configuration)
         defer { session.invalidateAndCancel() }
 
@@ -46,15 +48,5 @@ enum ConnectionTester {
         } catch {
             throw box.value ?? error
         }
-    }
-}
-
-extension ProxyConfiguration {
-    static func localRelay(port: UInt16) -> ProxyConfiguration {
-        var configuration = ProxyConfiguration(
-            httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!))
-        // Si el relay no responde, la página falla; nunca se sale sin proxy.
-        configuration.allowFailover = false
-        return configuration
     }
 }
