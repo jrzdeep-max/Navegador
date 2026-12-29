@@ -4,7 +4,7 @@ import WebKit
 setbuf(stdout, nil)
 final class Nav: NSObject, WKNavigationDelegate {
   var c: CheckedContinuation<String, Never>?
-  func webView(_ w: WKWebView, didFinish n: WKNavigation!) { c?.resume(returning: "OK title=\(w.title ?? "") url=\(w.url!)"); c = nil }
+  func webView(_ w: WKWebView, didFinish n: WKNavigation!) { c?.resume(returning: "OK url=\(w.url!)"); c = nil }
   func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { c?.resume(returning: "FALLO \(e.localizedDescription)"); c = nil }
 }
 @MainActor func run() async {
@@ -22,7 +22,7 @@ final class Nav: NSObject, WKNavigationDelegate {
   func load(_ u: String) async -> String { await withCheckedContinuation { c in nav.c = c; web.load(URLRequest(url: URL(string: u)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 25)) } }
   for r in [nil] + routes.map(Optional.some) {
     relay.setRoute(r.map(route) ?? Route())
-    for u in ["https://example.com/", "http://neverssl.com/"] { print("WEB", r ?? "directa", u, await load(u)) }
+    for u in ["https://example.com/", "http://example.com/"] { print("WEB", r ?? "directa", u, await load(u)) }
   }
   relay.setRoute(Route()); let p2 = try! await relay.start(preferredPort: port); print("REINICIO mismo puerto:", p2 == port, await load("https://example.com/"))
   relay.stop(); print("RELAY PARADO", await load("https://example.com/"))

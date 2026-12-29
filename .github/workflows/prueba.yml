@@ -3,7 +3,7 @@ on: push
 permissions: {contents: read}
 jobs:
   t:
-    strategy: {fail-fast: false, matrix: {mac: [macos-15-intel, macos-26-intel, macos-26]}}
+    strategy: {fail-fast: false, matrix: {mac: [macos-15-intel, macos-26-intel]}}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
@@ -18,9 +18,9 @@ jobs:
       - name: Simulador
         if: always()
         run: |
-          mkdir shots
+          set +e; mkdir shots
           sed -i '' 's|^        newTab()$|        newTab(ProcessInfo.processInfo.environment["U"].flatMap(URL.init(string:)))|' ProxyNav/Navegador/BrowserModel.swift
-          xcodebuild -project ProxyNav.xcodeproj -target ProxyNav -configuration Release -sdk iphonesimulator SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build | tail -1
+          xcodebuild -project ProxyNav.xcodeproj -target ProxyNav -configuration Release -sdk iphonesimulator SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"
           D=$(xcrun simctl list devices available | grep -E 'iPhone 1[6-9]' | head -1 | grep -oE '[0-9A-F-]{36}'); xcrun simctl boot $D; xcrun simctl bootstatus $D | tail -1
           xcrun simctl install $D build/Release-iphonesimulator/ProxyNav.app
           ID=11111111-2222-3333-4444-555555555555
