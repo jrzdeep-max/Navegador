@@ -3,7 +3,7 @@ on: push
 permissions: {contents: read}
 jobs:
   t:
-    strategy: {fail-fast: false, matrix: {mac: [macos-15-intel, macos-26-intel]}}
+    strategy: {fail-fast: false, matrix: {mac: [macos-15-intel]}}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
@@ -13,7 +13,7 @@ jobs:
           python3 -m venv v && v/bin/pip -q install pproxy
           nohup v/bin/python prueba/px.py > px.log 2>&1 &
           swiftc -swift-version 5 -target $(uname -m)-apple-macos14.0 ProxyNav/Red/*.swift prueba/main.swift -o t
-          ./t & P=$!; ( sleep 420; kill $P ) & wait $P || true
+          ./t & P=$!; ( sleep 200; kill $P ) & wait $P || true
           echo "== registro del proxy"; cat px.log
       - name: Simulador
         if: always()
@@ -34,6 +34,9 @@ jobs:
           echo "== registro proxy (simulador)"; cat px.log
           BAD=$(echo $HEX | sed 's/37303033/37393939/')
           SIMCTL_CHILD_U=https://example.com go caido xcrun simctl launch $D $B -proxies "<$BAD>" -activeProxy $ID
+          sleep 5
+          for f in $(ls ~/Library/Logs/DiagnosticReports/ProxyNav*.ips | head -2); do python3 prueba/ips.py $f; done
+          for f in shots/*.png; do sips -Z 700 -s format jpeg -s formatOptions 45 $f --out x.jpg >/dev/null; echo "IMG $(basename $f .png) $(base64 -i x.jpg | tr -d '\n')"; done
           ls ~/Library/Logs/DiagnosticReports | grep -i proxynav || echo "sin cierres"
       - uses: actions/upload-artifact@v4
         if: always()
